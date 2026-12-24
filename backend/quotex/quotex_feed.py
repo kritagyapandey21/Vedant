@@ -20,6 +20,8 @@ from config import (
     QX_CANDLES, QX_DATA_DIR, QX_EMAIL, QX_IS_DEMO, QX_LIB_PATH, QX_MIN_PAYOUT,
     QX_PASSWORD, QX_ASSET_TYPES, QX_REAL_MARKET_ONLY, QX_REFRESH_SECONDS,
 )
+# imported up front: run() changes folder, after which `uvicorn app:app` could no longer find it
+from pyquotex_client import PyQuotexClient
 
 logger = logging.getLogger(__name__)
 
@@ -262,7 +264,6 @@ class QuotexFeed:
 
     async def _connect(self):
         if TRANSPORT == "pyquotex":
-            from pyquotex_client import PyQuotexClient
             client = PyQuotexClient(QX_EMAIL, QX_PASSWORD, QX_IS_DEMO, QX_DATA_DIR)
             if await client.connect():
                 return client

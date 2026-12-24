@@ -28,9 +28,11 @@ FETCH_CONCURRENCY = 6
 FETCH_TIMEOUT = 20
 MAX_FAILED_CYCLES = 2         # failed cycles before the connection is rebuilt
 RELOGIN_MIN_INTERVAL = 600    # never run the browser login more than once per 10 min
+# "pyquotex" (default): curl_cffi login and socket through backend/pyquotex_lib, see pyquotex_client.py.
 # "browser": the server cannot log in or open the socket with plain Python (Cloudflare answers 403), so the feed
-# uses the saved session.json and a real Chrome for the socket (api_quotex/browser_ws.py). Default "direct" = as before.
-BROWSER_MODE = os.environ.get("QUOTEX_TRANSPORT", "direct").strip().lower() == "browser"
+# uses the saved session.json and a real Chrome for the socket (api_quotex/browser_ws.py). "direct": the old api_quotex path.
+TRANSPORT = os.environ.get("QUOTEX_TRANSPORT", "pyquotex").strip().lower()
+BROWSER_MODE = TRANSPORT == "browser"
 AUTO_LOGIN_MIN_INTERVAL = 3600   # at most one automatic full login per hour
 AUTO_LOGIN_MAX_FAILURES = 3      # then wait for a login by hand
 LOGIN_TOOL_TIMEOUT = 180
@@ -72,7 +74,7 @@ def _prepare_environment() -> None:
     sessions = QX_DATA_DIR / "sessions"
     sessions.mkdir(exist_ok=True)
     cfg = sessions / "config.json"
-    if QX_EMAIL and QX_PASSWORD and not cfg.exists():
+    if TRANSPORT != "pyquotex" and QX_EMAIL and QX_PASSWORD and not cfg.exists():   # only api_quotex reads it
         cfg.write_text(json.dumps({"email": QX_EMAIL, "password": QX_PASSWORD, "lang": "en", "user_data_dir": "."}))
 
 
@@ -259,6 +261,13 @@ class QuotexFeed:
         return session["ssid"]
 
     async def _connect(self):
+        if TRANSPORT == "pyquotex":
+            from pyquotex_client import PyQuotexClient
+            client = PyQuotexClient(QX_EMAIL, QX_PASSWORD, QX_IS_DEMO, QX_DATA_DIR)
+            if await client.connect():
+                return client
+            await client.disconnect()
+            raise RuntimeError(f"could not connect to Quotex: {client.error}")
         from api_quotex.client import AsyncQuotexClient
         for attempt in (0, 1):
             force = attempt == 1

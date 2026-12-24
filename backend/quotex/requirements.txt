@@ -5,7 +5,14 @@ python-dotenv>=1.0.0
 slowapi>=0.1.9
 numpy>=2.0.0
 tzdata>=2025.2
-# Quotex client (async websocket + Playwright login): install from the sibling checkout
+# pyquotex (vendored in ../pyquotex_lib, needs Python 3.12+): default Quotex connection
+curl_cffi>=0.15.0
+beautifulsoup4>=4.12.3
+fake-useragent==2.2.0
+certifi>=2025.1.31
+pyfiglet>=1.0.2
+rich>=13.7.0
+# Old Quotex client (async websocket + Playwright login), used when QUOTEX_TRANSPORT=direct or browser: install from the sibling checkout
 -e ../quotex_lib
 # real Chrome for the Quotex socket on servers (Cloudflare blocks Python clients)
 undetected-chromedriver>=3.5.0

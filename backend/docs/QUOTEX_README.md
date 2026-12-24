@@ -12,12 +12,13 @@ Config lives in `backend/.env` (see `.env.example`). `QX_DATA_DIR` points at the
 (Quotex credentials + saved session); by default that is the API-Quotex checkout.
 
 ## How it works
-- `backend/quotex_feed.py` logs in (Playwright, via api_quotex), keeps a connection, every minute pulls 150 candles for
+- `backend/quotex_feed.py` logs in through pyquotex (`backend/pyquotex_lib`, see `quotex/pyquotex_client.py`), keeps a connection, every minute pulls 150 candles for
   every open pair with payout >= `QX_MIN_PAYOUT` (default 80) of type `QX_ASSET_TYPES` (default `currency`).
 - Quotex candle history lags ~5 minutes, so the newest candles are built from the live tick stream and merged over the
   history. Only the latest gap-free run of *closed* candles is analysed. After a (re)start allow ~6 minutes of warm-up.
-- A rejected session is detected by a failed connect and refreshed with a forced re-login (api_quotex's own validation
-  accepts expired sessions). Re-login is throttled to once per 10 minutes.
+- A rejected session is detected by a failed connect and replaced with a new login, at most once per 10 minutes.
+  If Quotex emails a code, the feed stops trying and waits: run `python login_once.py` in `backend/quotex`.
+- `QUOTEX_TRANSPORT=direct` or `browser` switches back to the old api_quotex connection (`backend/quotex_lib`).
 - `backend/analysis.py` / `indicators.py` (unchanged from AUROX): RSI + EMA9/21 + MACD vote, weighted confidence,
   best pair above 40%. Entry = next full minute, expiry = +1 minute (IST; the UI converts to the viewer's timezone).
 

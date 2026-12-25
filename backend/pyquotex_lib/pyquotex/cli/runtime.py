@@ -7,6 +7,7 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from pyquotex.stable_api import Quotex
+from pyquotex.utils.email_otp import fetch_otp_from_email, is_enabled
 
 console = Console()
 
@@ -14,17 +15,37 @@ console = Console()
 current_progress: Progress | None = None
 
 
+def _manual_otp(message: str) -> str:
+    """Prompt the operator for the PIN on the console."""
+    return console.input(f"[bold yellow]🔐 {message}[/]")
+
+
 async def on_otp(message: str) -> str:
-    """Callback to handle OTP input, pausing progress spinners if active."""
+    """Callback to supply the login PIN.
+
+    When email auto-read is configured (see pyquotex.utils.email_otp) the PIN
+    is pulled from the inbox automatically; otherwise — or if the email does
+    not arrive in time — it falls back to a manual console prompt so an
+    interactive run still works.
+    """
+    # Pause any spinner so prompts/logs render cleanly.
     if current_progress:
         current_progress.stop()
-        try:
-            pin = console.input(f"[bold yellow]🔐 {message}[/]")
-            return pin
-        finally:
+    try:
+        if is_enabled():
+            console.print("[cyan]🔑 Waiting for the Quotex PIN by email…[/]")
+            code = await asyncio.to_thread(fetch_otp_from_email)
+            if code:
+                console.print(f"[green]✓ PIN received from email[/] ({code})")
+                return code
+            console.print(
+                "[yellow]⚠ Could not read the PIN from email; "
+                "enter it manually.[/]"
+            )
+        return _manual_otp(message)
+    finally:
+        if current_progress:
             current_progress.start()
-    else:
-        return console.input(f"[bold yellow]🔐 {message}[/]")
 
 
 async def connect_with_retry(

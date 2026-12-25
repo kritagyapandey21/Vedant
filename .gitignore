@@ -17,3 +17,10 @@ log-*.txt
 .vscode/
 node_modules/
 *.zip
+
+# Quotex runtime secrets (never commit)
+session.json
+**/session.json
+settings/config.ini
+**/settings/config.ini
+*.session

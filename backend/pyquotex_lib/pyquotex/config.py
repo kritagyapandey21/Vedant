@@ -6,9 +6,13 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fake_useragent import UserAgent
-
-USER_AGENT = "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/119.0"
+# Pinned user-agent. Kept identical to network.navigator.USER_AGENT_DEFAULT so
+# the HTTP login, the websocket handshake, and the stored session all present
+# the SAME browser fingerprint. A mismatch (previously caused by seeding the
+# session with a *random* UA via fake_useragent) makes Quotex invalidate the
+# saved session early and force a fresh login + email PIN. Keep these two
+# strings in sync if you ever change the fingerprint.
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
 base_dir = Path.cwd()
 config_path = Path(os.path.join(base_dir, "settings/config.ini"))
@@ -60,7 +64,9 @@ def resource_path(relative_path: str | Path) -> Path:
 def load_session(email: str, user_agent: str | None = None) -> dict[str, Any]:
     """Load session data for a specific email."""
     if user_agent is None:
-        user_agent = UserAgent().random
+        # Pinned, stable fingerprint (see USER_AGENT above) instead of a random
+        # one, so reused sessions survive longer and trigger fewer re-logins.
+        user_agent = USER_AGENT
 
     output_file = Path(resource_path("session.json"))
     with session_lock:

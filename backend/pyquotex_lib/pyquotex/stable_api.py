@@ -9,7 +9,7 @@ from ._api.realtime import RealtimeMixin
 from ._api.trading import TradingMixin
 from .api import QuotexAPI
 from .config import host as configured_host
-from .config import load_session, resource_path, update_session
+from .config import USER_AGENT, load_session, resource_path, update_session
 from .global_value import AuthStatus
 from .qxtypes import ReconnectPolicy
 from .utils.account_type import AccountType
@@ -32,7 +32,7 @@ class Quotex(
             password: str,
             host: str | None = None,
             lang: str = "pt",
-            user_agent: str = "Quotex/1.0",
+            user_agent: str = USER_AGENT,
             root_path: str = ".",
             user_data_dir: str = "browser",
             asset_default: str = "EURUSD",
@@ -51,7 +51,9 @@ class Quotex(
             host (str): Broker hostname. Defaults to the value configured in
                 ``settings/config.ini``.
             lang (str): Language code. Defaults to "pt".
-            user_agent (str): Browser User-Agent. Defaults to "Quotex/1.0".
+            user_agent (str): Browser User-Agent. Defaults to the pinned
+                config.USER_AGENT (Chrome 120 on Linux), matching the UA the
+                HTTP login and websocket use so the saved session lasts longer.
             root_path (str): Root directory for local storage. Defaults to ".".
             user_data_dir (str): Directory for browser profile data.
                 Defaults to "browser".
